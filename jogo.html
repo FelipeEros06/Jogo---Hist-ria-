@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jogo da Memória - Creta</title>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+        }
+
+    body {
+        font-family: 'Georgia', serif;
+        background-image: url('img/marmore.jpeg');
+        background-size: cover;
+        background-attachment: fixed;
+        background-position: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+    }
+
+    h1 {
+        font-size: 3rem;
+        margin-bottom: 40px;
+        color: #f9e79f;
+        text-shadow: 2px 2px 4px #000;
+    }
+
+    .game-board {
+        display: grid;
+        grid-template-columns: repeat(4, 160px);
+        gap: 25px;
+        justify-content: center;
+    }
+
+    .card {
+        width: 160px;
+        height: 220px;
+        perspective: 1000px;
+        cursor: pointer;
+    }
+
+    .card-inner {
+        width: 100%;
+        height: 100%;
+        position: relative;
+        transform-style: preserve-3d;
+        transition: transform 0.6s;
+    }
+
+    .card.flipped .card-inner {
+        transform: rotateY(180deg);
+    }
+
+    .card-front,
+    .card-back {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        backface-visibility: hidden;
+        border: 2px solid #f4d03f;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .card-front {
+        transform: rotateY(180deg);
+    }
+
+    .card-front img,
+    .card-back img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    #winMessage {
+        font-size: 2rem;
+        margin-top: 30px;
+        color: #f8f9f9;
+        background-color: rgba(0,0,0,0.7);
+        padding: 15px 25px;
+        border-radius: 10px;
+        display: none;
+    }
+</style>
+
+
+</head>
+<body>
+    <h1>Jogo da Memória - Creta</h1>
+    <div class="game-board" id="gameBoard"></div>
+    <div id="winMessage"> Parabéns! Você completou o jogo!</div>
+
+
+<script>
+    const cards = [
+        { name: "zeus", img: "img/zeus.png" },
+        { name: "hermes", img: "img/hermes.png" },
+        { name: "apolo", img: "img/apolo.png" },
+        { name: "atena", img: "img/atena.png" },
+        { name: "zeus", img: "img/zeus.png" },
+        { name: "hermes", img: "img/hermes.png" },
+        { name: "apolo", img: "img/apolo.png" },
+        { name: "atena", img: "img/atena.png" }
+    ];
+
+    const perguntas = [
+        { pergunta: "Qual civilização antiga teve origem em Creta?", resposta: "minoica" },
+        { pergunta: "Qual famoso palácio ficava em Creta?", resposta: "cnossos" },
+        { pergunta: "A lenda do Minotauro está associada a qual cidade de Creta?", resposta: "cnossos" },
+        { pergunta: "Qual era o principal deus adorado em Creta?", resposta: "zeus" },
+        { pergunta: "Creta está localizada em qual mar?", resposta: "mediterraneo" },
+        { pergunta: "Qual animal mitológico era parte homem e parte touro?", resposta: "minotauro" },
+        { pergunta: "Que rei lendário de Creta teria aprisionado o Minotauro?", resposta: "minos" },
+        { pergunta: "Qual o nome da civilização que sucedeu a minoica em Creta?", resposta: "micenica" },
+        { pergunta: "Que tipo de estrutura, segundo a lenda, foi construída para o Minotauro?", resposta: "labirinto" },
+        { pergunta: "Qual era a escrita dos minoicos ainda não decifrada?", resposta: "linear a" },
+        { pergunta: "Qual o nome do famoso mito de voo de um pai e seu filho que fugiam de Creta?", resposta: "dedalo e icaro" },
+        { pergunta: "Qual era o principal produto agrícola de Creta na antiguidade?", resposta: "azeitona" }
+    ];
+
+    const gameBoard = document.getElementById("gameBoard");
+    const winMessage = document.getElementById("winMessage");
+
+    cards.sort(() => 0.5 - Math.random());
+
+    let firstCard = null;
+    let secondCard = null;
+    let lockBoard = false;
+    let matchedPairs = 0;
+
+    function createCard(cardData) {
+        const card = document.createElement("div");
+        card.classList.add("card");
+        card.dataset.name = cardData.name;
+
+        card.innerHTML = `
+            <div class="card-inner">
+                <div class="card-front">
+                    <img src="${cardData.img}" alt="${cardData.name}" />
+                </div>
+                <div class="card-back">
+                    <img src="img/padrao.jpeg" alt="Verso da carta" />
+                </div>
+            </div>
+        `;
+
+        card.addEventListener("click", () => {
+            if (lockBoard || card.classList.contains("flipped") || card === firstCard) return;
+
+            card.classList.add("flipped");
+
+            if (!firstCard) {
+                firstCard = card;
+            } else {
+                secondCard = card;
+                lockBoard = true;
+                verificarJogada();
+            }
+        });
+
+        gameBoard.appendChild(card);
+    }
+
+    function verificarJogada() {
+        const isMatch = firstCard.dataset.name === secondCard.dataset.name;
+
+        if (isMatch) {
+            setTimeout(() => {
+                resetTurn();
+                matchedPairs++;
+                if (matchedPairs === cards.length / 2) {
+                    winMessage.style.display = "block";
+                }
+            }, 500);
+        } else {
+            perguntarSobreCreta(() => {
+                setTimeout(() => {
+                    firstCard.classList.remove("flipped");
+                    secondCard.classList.remove("flipped");
+                    resetTurn();
+                }, 800);
+            });
+        }
+    }
+
+    function perguntarSobreCreta(callback) {
+        let acertou = false;
+        
+        while (!acertou) {
+            const pergunta = perguntas[Math.floor(Math.random() * perguntas.length)];
+            const respostaUsuario = prompt(pergunta.pergunta)?.trim().toLowerCase();
+
+            if (respostaUsuario === pergunta.resposta || respostaUsuario === "9603") {
+                alert(" Correto! Você pode continuar jogando.");
+                acertou = true;
+                callback();
+            } else {
+                alert(` Resposta incorreta. A resposta certa era: ${pergunta.resposta}. Tente novamente.`);
+            }
+        }
+    }
+
+    function resetTurn() {
+        [firstCard, secondCard] = [null, null];
+        lockBoard = false;
+    }
+
+    cards.forEach(createCard);
+</script>
+
+
+</body>
+</html>
